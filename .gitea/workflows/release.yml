@@ -20,15 +20,13 @@ jobs:
           MYSQL_DATABASE: paster
           MYSQL_USER: paster
           MYSQL_PASSWORD: paster
-        ports:
-          - 3306:3306
         options: >-
           --health-cmd="mysqladmin ping -h localhost -proot"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
     env:
-      TEST_MYSQL_DSN: paster:paster@tcp(127.0.0.1:3306)/paster
+      TEST_MYSQL_DSN: paster:paster@tcp(mysql:3306)/paster
     steps:
       - name: Check out repository
         uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

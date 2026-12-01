@@ -14,6 +14,13 @@ specified in go.mod, and provide enough resources for race tests and image build
 The container jobs install the Docker CLI; the release job sets up Buildx and
 QEMU.
 
+On amd64, the runner must expose the x86-64-v2 CPU features to its containers:
+the MySQL 8.4 service image requires them. If the runner is a virtual machine,
+configure a compatible virtual CPU model (or host CPU passthrough) and restart
+the VM. Without those features the service exits with `Fatal glibc error: CPU
+does not support x86-64-v2` before any workflow step runs. Both CI and release
+validation use this service.
+
 The release job uses the built-in `GITEA_TOKEN`, whose effective permissions
 must allow writing releases. Gitea's job token cannot publish container packages,
 so configure these organization or repository Actions secrets:
