@@ -65,3 +65,6 @@ jobs:
 
       - name: Build container image
         run: docker build -t 6paster-go:ci .
+
+      - name: Test container runtime hardening
+        run: scripts/container-test.sh 6paster-go:ci

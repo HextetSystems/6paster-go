@@ -42,6 +42,16 @@ The server listens on `:8080`. Stop it with `Ctrl-C`; shutdown is graceful.
 After changing Go code, restart the server. Run `make migrate` after changing
 an embedded migration.
 
+## Container runtime test
+
+With Docker available, build the image and run the hardened-runtime regression
+test (the same one CI runs):
+
+```sh
+docker build -t 6paster-go:test .
+scripts/container-test.sh 6paster-go:test
+```
+
 ## Exercise the service
 
 In another terminal, check the form and create/retrieve a paste:

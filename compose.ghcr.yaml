@@ -1,18 +1,44 @@
 # Standalone deployment using the published image. Copy .env.example to .env
 # and customize it before starting the service.
 services:
+  # One-shot migration. The image has no shell, so migrations run as their own
+  # service; the application starts only after this exits successfully.
+  # Migrations are safe to rerun.
+  migrate:
+    image: ghcr.io/hextetsystems/6paster-go:${PASTER_VERSION:-latest}
+    env_file:
+      - .env
+    command: ["6paster", "migrate"]
+    volumes:
+      - paster-data:/var/lib/6paster
+    restart: "no"
+    # Runtime hardening. The image already defaults to UID/GID 65532:65532;
+    # these controls are applied by the container runtime.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+
   paster:
     image: ghcr.io/hextetsystems/6paster-go:${PASTER_VERSION:-latest}
     env_file:
       - .env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     ports:
       # Bind only to localhost; put a TLS reverse proxy in front for public use.
       - "127.0.0.1:8080:8080"
     volumes:
+      # The only writable path: the SQLite database and its WAL files.
       - paster-data:/var/lib/6paster
-    # Migrations are safe to rerun and must finish before the server starts.
-    command: ["/bin/sh", "-c", "6paster migrate && exec 6paster serve"]
     restart: unless-stopped
+    # Runtime hardening. The image already defaults to UID/GID 65532:65532;
+    # these controls are applied by the container runtime.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
 
 volumes:
   paster-data:

@@ -1,6 +1,22 @@
 # Local development stack. Both application profiles publish port 8080;
 # production deployments should remove ports and use a private proxy network.
 services:
+  # One-shot migration (the image has no shell); migrate is safe to rerun.
+  sqlite-migrate:
+    profiles: ["sqlite"]
+    build: .
+    volumes:
+      - sqlite-data:/var/lib/6paster
+      - ./deploy/config.sqlite.yaml:/etc/6paster/config.yaml:ro
+    command: ["6paster", "migrate", "--config", "/etc/6paster/config.yaml"]
+    restart: "no"
+    # Runtime hardening. The image already defaults to UID/GID 65532:65532;
+    # these controls are applied by the container runtime.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+
   # Local SQLite profile. The named volume persists both the database and WAL.
   sqlite:
     profiles: ["sqlite"]
@@ -15,9 +31,17 @@ services:
       - sqlite-data:/var/lib/6paster
       # Mount the host config file at the container config path, read-only (`ro`).
       - ./deploy/config.sqlite.yaml:/etc/6paster/config.yaml:ro
-    # Apply migrations before accepting requests; migrate is safe to rerun.
-    command: ["/bin/sh", "-c", "6paster migrate --config /etc/6paster/config.yaml && exec 6paster serve --config /etc/6paster/config.yaml"]
+    command: ["6paster", "serve", "--config", "/etc/6paster/config.yaml"]
+    depends_on:
+      sqlite-migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
+    # Runtime hardening. The image already defaults to UID/GID 65532:65532;
+    # these controls are applied by the container runtime.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
 
   mysql:
     profiles: ["mysql"]
@@ -36,18 +60,41 @@ services:
       timeout: 3s
       retries: 30
 
-  paster-mysql:
+  paster-mysql-migrate:
     profiles: ["mysql"]
     build: .
     depends_on:
       mysql:
         condition: service_healthy
+    volumes:
+      - ./deploy/config.mysql.yaml:/etc/6paster/config.yaml:ro
+    command: ["6paster", "migrate", "--config", "/etc/6paster/config.yaml"]
+    restart: "no"
+    # Runtime hardening. The image already defaults to UID/GID 65532:65532;
+    # these controls are applied by the container runtime.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+
+  paster-mysql:
+    profiles: ["mysql"]
+    build: .
+    depends_on:
+      paster-mysql-migrate:
+        condition: service_completed_successfully
     ports:
       - "8080:8080"
     volumes:
       - ./deploy/config.mysql.yaml:/etc/6paster/config.yaml:ro
-    command: ["/bin/sh", "-c", "6paster migrate --config /etc/6paster/config.yaml && exec 6paster serve --config /etc/6paster/config.yaml"]
+    command: ["6paster", "serve", "--config", "/etc/6paster/config.yaml"]
     restart: unless-stopped
+    # Runtime hardening. The image already defaults to UID/GID 65532:65532;
+    # these controls are applied by the container runtime.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
 
 volumes:
   sqlite-data:

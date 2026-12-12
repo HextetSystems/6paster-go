@@ -6,7 +6,8 @@ It supports MySQL and SQLite and can adopt an existing 6paster MySQL database.
 
 For setup and deployment, see [INSTALL.md](INSTALL.md). For local development,
 see [DEVELOPING.md](DEVELOPING.md). Container deployment details are in
-[DOCKER.md](DOCKER.md).
+[DOCKER.md](DOCKER.md). The container image is a minimal `scratch` image that
+runs as non-root UID/GID 65532; see [CHANGELOG.md](CHANGELOG.md) for upgrade notes.
 
 The service is a compatible reimplementation of
 [6paster](https://github.com/cottow/6paster), with secure random paste IDs,

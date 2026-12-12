@@ -22,7 +22,8 @@ the database and start the service:
 ```
 
 The service deliberately does not migrate during startup. Run `migrate` when
-deploying a newer binary. Configuration is validated before the server starts;
+deploying a newer binary. `6paster healthcheck` probes the local `/health`
+endpoint of the configured listen address and exits non-zero when unhealthy. Configuration is validated before the server starts;
 unknown keys, invalid durations, bad URL paths, and incomplete database settings
 are rejected.
 

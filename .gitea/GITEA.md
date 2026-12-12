@@ -2,7 +2,8 @@
 
 CI runs on branch pushes and pull requests, checking formatting, modules, tests
 (including MySQL integration tests), vet, the GoReleaser configuration, and the
-container build. A `v*` tag validates the tagged commit, publishes a Gitea
+container build and runtime test (`scripts/container-test.sh`, which needs
+only the Docker CLI and socket, and pulls a pinned `curlimages/curl` probe image). A `v*` tag validates the tagged commit, publishes a Gitea
 release with Linux amd64 and arm64 archives and checksums, and then publishes a
 multi-platform image to the Gitea container registry. New CI runs cancel earlier
 runs for the same branch or pull request; this requires Gitea 1.26 or later.

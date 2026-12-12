@@ -5,7 +5,9 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -19,7 +21,8 @@ import (
 
 const usage = `Usage:
   6paster serve [--config config.yaml]
-  6paster migrate [--config config.yaml]`
+  6paster migrate [--config config.yaml]
+  6paster healthcheck [--config config.yaml]`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -47,7 +50,7 @@ func run(args []string) error {
 	if fs.NArg() != 0 {
 		return fmt.Errorf("unexpected arguments: %v\n%s", fs.Args(), usage)
 	}
-	if args[0] != "serve" && args[0] != "migrate" {
+	if args[0] != "serve" && args[0] != "migrate" && args[0] != "healthcheck" {
 		return fmt.Errorf("unknown command %q\n%s", args[0], usage)
 	}
 
@@ -60,6 +63,11 @@ func run(args []string) error {
 	}
 	if err != nil {
 		return err
+	}
+	if args[0] == "healthcheck" {
+		// Probes the local listener only; it must not need the database, so
+		// container health checks work without a shell or wget.
+		return healthcheck(cfg.Server.Listen)
 	}
 	db, dialect, err := storage.Open(cfg.Database)
 	if err != nil {
@@ -79,6 +87,44 @@ func run(args []string) error {
 		return nil
 	case "serve":
 		return serve(cfg, store)
+	}
+	return nil
+}
+
+// healthURL returns the loopback URL of the /health endpoint for a server
+// listen address. Wildcard and empty hosts probe the loopback of the same
+// address family.
+func healthURL(listen string) (string, error) {
+	host, port, err := net.SplitHostPort(listen)
+	if err != nil {
+		return "", fmt.Errorf("parse listen address %q: %w", listen, err)
+	}
+	if ip := net.ParseIP(host); host == "" || (ip != nil && ip.IsUnspecified()) {
+		host = "127.0.0.1"
+		if ip != nil && ip.To4() == nil {
+			host = "::1"
+		}
+	}
+	return "http://" + net.JoinHostPort(host, port) + "/health", nil
+}
+
+func healthcheck(listen string) error {
+	target, err := healthURL(listen)
+	if err != nil {
+		return err
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get(target)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(resp.Body, 16))
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode != http.StatusOK || string(body) != "ok\n" {
+		return fmt.Errorf("unhealthy: status %d body %q", resp.StatusCode, body)
 	}
 	return nil
 }
