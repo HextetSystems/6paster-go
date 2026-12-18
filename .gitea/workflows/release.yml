@@ -80,7 +80,7 @@ jobs:
 
       - name: Validate
         run: |
-          make verify vet race govulncheck release-tags-check github-release-check
+          make verify vet race govulncheck release-tags-check github-release-check release-binary-check
 
       - name: Run GoReleaser
         uses: https://github.com/goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
@@ -135,10 +135,19 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Install Docker CLI
+      - name: Install image packaging tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends docker-cli
+          apt-get install -y --no-install-recommends ca-certificates curl docker-cli jq
+
+      - name: Download and verify GoReleaser AMD64 binary
+        env:
+          TAG: ${{ github.ref_name }}
+          COMMIT: ${{ needs.release.outputs.commit }}
+          GITEA_API: ${{ gitea.api_url }}
+          GITEA_REPO: ${{ gitea.repository }}
+          GITEA_TOKEN: ${{ secrets.GITEA_TOKEN }}
+        run: scripts/fetch-release-binary.sh
 
       - name: Build and smoke test linux/amd64 image
         env:
@@ -149,12 +158,14 @@ jobs:
         run: |
           set -euo pipefail
           docker build --platform linux/amd64 \
+            --target release-image \
             --build-arg "VERSION=$TAG" \
             --build-arg "REVISION=$COMMIT" \
             --build-arg "CREATED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --label "org.opencontainers.image.source=$SOURCE_URL" \
             --tag 6paster-go:release .
           test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' 6paster-go:release)" = linux/amd64
+          scripts/verify-container-binary.sh 6paster-go:release container-binary/6paster
           scripts/container-test.sh 6paster-go:release
 
       - name: Push image to Gitea and GHCR

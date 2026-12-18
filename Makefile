@@ -11,7 +11,7 @@ LDFLAGS := -X $(VERSION_PKG).Version=$(VERSION) -X $(VERSION_PKG).Commit=$(REVIS
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run migrate test test-race race vet fmt check deps clean verify govulncheck release-tags-check github-release-check release-check snapshot
+.PHONY: help build run migrate test test-race race vet fmt check deps clean verify govulncheck release-tags-check github-release-check release-binary-check release-check snapshot
 
 help: ## Show available tasks
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <task>\n\nTasks:\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -56,6 +56,9 @@ release-tags-check: ## Test release tag selection in an offline fixture reposito
 
 github-release-check: ## Test safe GitHub release publication with stubbed APIs
 	scripts/test-github-release.sh
+
+release-binary-check: ## Test verified release binary fetching with stubbed Gitea API
+	scripts/test-fetch-release-binary.sh
 
 snapshot: ## Build local release archives without publishing
 	goreleaser release --snapshot --clean --skip=publish

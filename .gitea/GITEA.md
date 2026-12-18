@@ -29,9 +29,13 @@ Push a `vMAJOR.MINOR.PATCH[-prerelease]` tag whose commit is reachable from
 tag for stable changelog generation, runs validation, and GoReleaser publishes
 the Gitea release. Release archives contain Linux AMD64 and ARM64 binaries and
 `checksums.txt` uses SHA-256. The workflow then verifies and copies the exact
-release assets to a draft GitHub release before publishing it, and builds and
-smoke-tests one `linux/amd64` container image before pushing it to both the
-Gitea registry and `ghcr.io/hextetsystems/6paster-go`.
+release assets to a draft GitHub release before publishing it. For the
+`linux/amd64` container, a separate job downloads and checksum-verifies the
+GoReleaser AMD64 archive, packages that executable in the digest-pinned
+Distroless runtime, verifies its SHA-256 against the archive, runs the
+container smoke test, and pushes the image to both the Gitea registry and
+`ghcr.io/hextetsystems/6paster-go`. It does not compile the release executable
+again. Routine CI still compiles from source independently.
 
 Every image release gets `X.Y.Z`; a stable release also gets `X.Y`, `X`, and
 `latest` only if it is the highest stable release in that minor line, major

@@ -23,6 +23,7 @@ profile.cov
 
 # GoReleaser output
 /dist/
+/container-binary/
 
 # Go workspace file
 go.work

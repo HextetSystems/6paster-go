@@ -79,16 +79,17 @@ successfully before `paster` starts. Migrations are safe to rerun.
 
 ## Security model
 
-The image is built `FROM scratch`: it contains only the static `6paster`
-binary, a public CA bundle, and an empty `/var/lib/6paster` directory. It has
-no shell, package manager, `wget`, or `curl`, so `docker exec ... sh` does not
-work. Use `docker logs`, or a separate debug container sharing the network or
-volume, for troubleshooting.
+The image uses a digest-pinned Distroless static runtime. It contains the
+`6paster` executable, the public CA bundle supplied by the base image, and an
+empty `/var/lib/6paster` directory owned by UID/GID 65532. It has no shell,
+package manager, `wget`, or `curl`, so `docker exec ... sh` does not work. Use
+`docker logs`, or a separate debug container sharing the network or volume,
+for troubleshooting.
 
 **Configured by the image** (applies to any runtime, including plain
 `docker run`):
 
-- `USER 65532:65532` (numeric UID/GID; there is no passwd database).
+- `USER 65532:65532` (numeric UID/GID, matching the base image's nonroot user).
 - Listens on unprivileged port 8080 (`SIXPASTER_SERVER_LISTEN`, default
   `:8080`, which is dual-stack IPv4/IPv6).
 - `HEALTHCHECK` runs `6paster healthcheck`, which requests
