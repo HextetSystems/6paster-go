@@ -49,7 +49,7 @@ jobs:
         # jq is needed by the GitHub release regression suite; Docker builds and tests the production image.
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends docker-cli jq
+          apt-get install -y --no-install-recommends docker-buildx docker-cli jq
 
       - name: Verify formatting and module files
         run: make verify
@@ -81,7 +81,7 @@ jobs:
           args: check
 
       - name: Build linux/amd64 container image
-        run: docker build --platform linux/amd64 -t 6paster-go:ci .
+        run: DOCKER_BUILDKIT=1 docker buildx build --load --platform linux/amd64 -t 6paster-go:ci .
 
       - name: Test container runtime hardening
         run: scripts/container-test.sh 6paster-go:ci

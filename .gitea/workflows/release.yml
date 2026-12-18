@@ -138,7 +138,7 @@ jobs:
       - name: Install image packaging tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates curl docker-cli jq
+          apt-get install -y --no-install-recommends ca-certificates curl docker-buildx docker-cli jq
 
       - name: Download and verify GoReleaser AMD64 binary
         env:
@@ -157,7 +157,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker build --platform linux/amd64 \
+          DOCKER_BUILDKIT=1 docker buildx build --load --platform linux/amd64 \
             --target release-image \
             --build-arg "VERSION=$TAG" \
             --build-arg "REVISION=$COMMIT" \
