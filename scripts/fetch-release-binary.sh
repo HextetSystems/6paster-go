@@ -28,13 +28,17 @@ jq -e --arg tag "$TAG" --arg commit "$COMMIT" \
 # including dereferencing annotated tag objects.
 curl --fail --silent --show-error --location "${auth[@]}" \
   "$GITEA_API/repos/$GITEA_REPO/git/refs/tags/$TAG" > "$work/tag-ref.json"
-jq -e --arg ref "refs/tags/$TAG" \
-  'if type == "array" and length == 1 and .[0].ref == $ref then
-     (.[0].object.type == "tag" or .[0].object.type == "commit") and (.[0].object.sha | type == "string")
-   else false end' "$work/tag-ref.json" >/dev/null \
+jq -ce --arg ref "refs/tags/$TAG" \
+  'if type == "array" then [.[] | select(.ref == $ref)] else [] end
+   | if length == 1 then .[0] else error("expected exactly one matching tag ref") end' \
+  "$work/tag-ref.json" > "$work/matching-tag-ref.json" \
+  || { echo "Gitea tag ref $TAG is missing or duplicated" >&2; exit 1; }
+jq -e \
+  '(.object.type == "tag" or .object.type == "commit") and (.object.sha | type == "string")' \
+  "$work/matching-tag-ref.json" >/dev/null \
   || { echo "Gitea tag ref $TAG is missing, duplicated or malformed" >&2; exit 1; }
-object_type="$(jq -er '.[0].object.type' "$work/tag-ref.json")"
-object_sha="$(jq -er '.[0].object.sha' "$work/tag-ref.json")"
+object_type="$(jq -er '.object.type' "$work/matching-tag-ref.json")"
+object_sha="$(jq -er '.object.sha' "$work/matching-tag-ref.json")"
 while [ "$object_type" = tag ]; do
   curl --fail --silent --show-error --location "${auth[@]}" \
     "$GITEA_API/repos/$GITEA_REPO/git/tags/$object_sha" > "$work/tag-object.json"
