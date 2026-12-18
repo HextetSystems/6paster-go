@@ -20,15 +20,21 @@ auth=()
 
 curl --fail --silent --show-error --location "${auth[@]}" \
   "$GITEA_API/repos/$GITEA_REPO/releases/tags/$TAG" > "$work/release.json"
-jq -e --arg tag "$TAG" '(.draft == false) and (.tag_name == $tag) and (.assets | type == "array")' \
+jq -e --arg tag "$TAG" --arg commit "$COMMIT" \
+  '(.draft == false) and (.tag_name == $tag) and (.target_commitish == $commit) and (.assets | type == "array")' \
   "$work/release.json" >/dev/null || { echo "Gitea release $TAG is missing, unpublished or malformed" >&2; exit 1; }
 
-# Gitea's release target_commitish may be a branch name. Resolve the actual
-# release tag ref and compare its commit, including annotated tag objects.
+# Check both the release metadata's target commit and the actual tag ref,
+# including dereferencing annotated tag objects.
 curl --fail --silent --show-error --location "${auth[@]}" \
   "$GITEA_API/repos/$GITEA_REPO/git/refs/tags/$TAG" > "$work/tag-ref.json"
-object_type="$(jq -er '.object.type' "$work/tag-ref.json")"
-object_sha="$(jq -er '.object.sha' "$work/tag-ref.json")"
+jq -e --arg ref "refs/tags/$TAG" \
+  'if type == "array" and length == 1 and .[0].ref == $ref then
+     (.[0].object.type == "tag" or .[0].object.type == "commit") and (.[0].object.sha | type == "string")
+   else false end' "$work/tag-ref.json" >/dev/null \
+  || { echo "Gitea tag ref $TAG is missing, duplicated or malformed" >&2; exit 1; }
+object_type="$(jq -er '.[0].object.type' "$work/tag-ref.json")"
+object_sha="$(jq -er '.[0].object.sha' "$work/tag-ref.json")"
 while [ "$object_type" = tag ]; do
   curl --fail --silent --show-error --location "${auth[@]}" \
     "$GITEA_API/repos/$GITEA_REPO/git/tags/$object_sha" > "$work/tag-object.json"

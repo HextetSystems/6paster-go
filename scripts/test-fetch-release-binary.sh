@@ -48,8 +48,8 @@ prepare() {
   tar -czf "$case_dir/archive.tar.gz" -C "$case_dir/source" 6paster
   (cd "$case_dir" && sha256sum archive.tar.gz | sed "s/archive.tar.gz/$archive_name/" > checksums.txt)
   jq -n --arg commit "$commit" '{draft:false,tag_name:"v1.5.1-rc.3",target_commitish:$commit,assets:[{name:"checksums.txt",browser_download_url:"http://stub/checksums.txt"},{name:"'"$archive_name"'",browser_download_url:"http://stub/'"$archive_name"'"}]}' > "$case_dir/release.json"
-  jq -n --arg commit "$commit" '{object:{type:"commit",sha:$commit}}' > "$case_dir/tag-ref.json"
-  jq -n --arg commit "$commit" '{object:{type:"commit",sha:$commit}}' > "$case_dir/tag-object.json"
+  jq -n --arg commit "$commit" '{ref:"refs/tags/v1.5.1-rc.3",url:"http://stub/tag-ref",object:{type:"commit",sha:$commit,url:"http://stub/commit"}} | [.]' > "$case_dir/tag-ref.json"
+  jq -n --arg commit "$commit" '{tag:"v1.5.1-rc.3",object:{type:"commit",sha:$commit,url:"http://stub/commit"}}' > "$case_dir/tag-object.json"
   FIX_RELEASE="$case_dir/release.json"
   FIX_TAG_REF="$case_dir/tag-ref.json"
   FIX_TAG_OBJECT="$case_dir/tag-object.json"
@@ -72,11 +72,13 @@ run_case() {
 }
 
 prepare; run_case 'valid release identity and checksum' success yes
-prepare; jq --arg sha "$wrong_commit" '.object={type:"tag",sha:$sha}' "$FIX_TAG_REF" > "$FIX_TAG_REF.tmp"; mv "$FIX_TAG_REF.tmp" "$FIX_TAG_REF"; run_case 'annotated tag resolves to expected commit' success yes
+prepare; jq --arg sha "$wrong_commit" '.[0].object={type:"tag",sha:$sha,url:"http://stub/tag-object"}' "$FIX_TAG_REF" > "$FIX_TAG_REF.tmp"; mv "$FIX_TAG_REF.tmp" "$FIX_TAG_REF"; run_case 'annotated tag resolves to expected commit' success yes
+prepare; jq '.[0] as $ref | . + [$ref]' "$FIX_TAG_REF" > "$FIX_TAG_REF.tmp"; mv "$FIX_TAG_REF.tmp" "$FIX_TAG_REF"; run_case 'duplicate Gitea tag refs rejected' failure no
+prepare; jq --arg commit "$wrong_commit" '.target_commitish=$commit' "$FIX_RELEASE" > "$FIX_RELEASE.tmp"; mv "$FIX_RELEASE.tmp" "$FIX_RELEASE"; run_case 'Gitea release commit mismatch' failure no
 prepare; : > "$FIX_CHECKSUMS"; run_case 'missing archive checksum' failure no
 prepare; cp "$FIX_CHECKSUMS" "$case_dir/checksum-line"; cat "$case_dir/checksum-line" >> "$FIX_CHECKSUMS"; run_case 'duplicate archive checksums' failure no
 prepare; printf '%064d  %s\n' 0 "$archive_name" > "$FIX_CHECKSUMS"; run_case 'mismatched archive checksum' failure no
-prepare; jq --arg commit "$wrong_commit" '.object.sha=$commit' "$FIX_TAG_REF" > "$FIX_TAG_REF.tmp"; mv "$FIX_TAG_REF.tmp" "$FIX_TAG_REF"; run_case 'Gitea tag commit mismatch' failure no
+prepare; jq --arg commit "$wrong_commit" '.[0].object.sha=$commit' "$FIX_TAG_REF" > "$FIX_TAG_REF.tmp"; mv "$FIX_TAG_REF.tmp" "$FIX_TAG_REF"; run_case 'Gitea tag commit mismatch' failure no
 prepare
 printf 'fixture executable vcs.revision=%s\n' "$wrong_commit" > "$case_dir/source/6paster"
 tar -czf "$FIX_ARCHIVE" -C "$case_dir/source" 6paster
