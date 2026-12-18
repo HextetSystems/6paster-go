@@ -16,7 +16,7 @@ permissions:
 jobs:
   test:
     runs-on: debian-13
-    timeout-minutes: 15
+    timeout-minutes: 20
     services:
       mysql:
         image: mysql:8.4
@@ -35,6 +35,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: https://github.com/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Go
         uses: https://github.com/actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -43,28 +45,40 @@ jobs:
           cache: true
           cache-dependency-path: go.sum
 
-      - name: Check formatting and modules
+      - name: Install tooling
+        # jq is needed by the GitHub release regression suite; Docker builds and tests the production image.
         run: |
-          test -z "$(gofmt -l .)"
-          go mod tidy -diff
+          apt-get update
+          apt-get install -y --no-install-recommends docker-cli jq
+
+      - name: Verify formatting and module files
+        run: make verify
+
+      - name: Build
+        run: go build ./...
 
       - name: Run tests and vet
         run: make check
+
+      - name: Check known vulnerabilities
+        run: make govulncheck
+
+      - name: Check release tag selection
+        run: make release-tags-check
+
+      - name: Check GitHub release publication script
+        run: make github-release-check
 
       - name: Check GoReleaser configuration
         uses: https://github.com/goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           distribution: goreleaser
-          version: "~> v2"
+          # renovate: datasource=github-releases depName=goreleaser/goreleaser
+          version: v2.20.6
           args: check
 
-      - name: Install Docker CLI
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends docker-cli
-
-      - name: Build container image
-        run: docker build -t 6paster-go:ci .
+      - name: Build linux/amd64 container image
+        run: docker build --platform linux/amd64 -t 6paster-go:ci .
 
       - name: Test container runtime hardening
         run: scripts/container-test.sh 6paster-go:ci

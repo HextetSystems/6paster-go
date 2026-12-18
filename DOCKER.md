@@ -183,7 +183,11 @@ Treat rootless support as design-compatible, not tested.
 
 ## Image releases
 
-The published image is `ghcr.io/hextetsystems/6paster-go`, with version tags
-for Linux AMD64 and ARM64. Pin an exact version in production; `latest` tracks
-the current stable release. Version tags are published from Git tags; see the
-repository workflows for release automation.
+The published images are `ghcr.io/hextetsystems/6paster-go` and the Gitea
+container registry image for `6paster/6paster-go`. Both contain Linux AMD64
+images only. Each release gets an `X.Y.Z` tag; stable releases also get `X.Y`,
+`X`, and `latest` only when they are the highest stable release in that minor,
+major, or overall line. Prereleases get only `X.Y.Z`. Pin an exact version in
+production. Standalone release archives remain available for Linux AMD64 and
+ARM64. Gitea CI is authoritative and publishes releases to Gitea and GitHub;
+see [.gitea/GITEA.md](.gitea/GITEA.md) for setup and operator requirements.

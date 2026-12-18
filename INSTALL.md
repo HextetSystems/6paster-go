@@ -1,7 +1,7 @@
 # Install and configure
 
 6paster-go runs as a single Go binary and stores pastes in MySQL or SQLite.
-Go 1.27.3 or newer is required to build from source. For container-based
+Go 1.27.5 or newer is required to build from source. For container-based
 deployment, see [DOCKER.md](DOCKER.md).
 
 ## Build and configure
@@ -20,6 +20,9 @@ the database and start the service:
 ./6paster migrate --config config.yaml
 ./6paster serve --config config.yaml
 ```
+
+Run `./6paster version` to print the version, commit, and build date embedded
+in release and container builds.
 
 The service deliberately does not migrate during startup. Run `migrate` when
 deploying a newer binary. `6paster healthcheck` probes the local `/health`

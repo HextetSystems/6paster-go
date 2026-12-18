@@ -16,13 +16,15 @@ import (
 
 	"github.com/HextetSystems/6paster-go/internal/config"
 	"github.com/HextetSystems/6paster-go/internal/storage"
+	"github.com/HextetSystems/6paster-go/internal/version"
 	"github.com/HextetSystems/6paster-go/internal/web"
 )
 
 const usage = `Usage:
   6paster serve [--config config.yaml]
   6paster migrate [--config config.yaml]
-  6paster healthcheck [--config config.yaml]`
+  6paster healthcheck [--config config.yaml]
+  6paster version`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -51,6 +53,10 @@ func run(args []string) error {
 		return fmt.Errorf("unexpected arguments: %v\n%s", fs.Args(), usage)
 	}
 	if args[0] != "serve" && args[0] != "migrate" && args[0] != "healthcheck" {
+		if args[0] == "version" {
+			fmt.Printf("6paster %s (commit %s, built %s)\n", version.Version, version.Commit, version.Date)
+			return nil
+		}
 		return fmt.Errorf("unknown command %q\n%s", args[0], usage)
 	}
 

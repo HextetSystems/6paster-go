@@ -20,7 +20,7 @@
 - `6paster healthcheck` subcommand, used by the image `HEALTHCHECK`. It probes
   the configured listen address's `/health` endpoint without a shell.
 - `scripts/container-test.sh` container runtime regression test, run in the
-  GitHub and Gitea CI workflows: identity, capabilities, read-only rootfs,
+  Gitea CI workflow: identity, capabilities, read-only rootfs,
   IPv4/IPv6 HTTP, paste persistence across restart and recreation.
 - Documentation of writable paths, private CA trust (`SSL_CERT_DIR`), and the
   upgrade procedure.

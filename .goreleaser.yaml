@@ -2,6 +2,12 @@ version: 2
 
 project_name: 6paster-go
 
+# Gitea is authoritative for releases; the workflow adds these URLs at runtime.
+force_token: gitea
+gitea_urls:
+  api: '{{ .Env.GITEA_API_URL }}'
+  download: '{{ .Env.GITEA_SERVER_URL }}'
+
 builds:
   - id: 6paster
     main: ./cmd/6paster
@@ -12,6 +18,9 @@ builds:
       - -trimpath
     ldflags:
       - -s -w
+      - -X github.com/HextetSystems/6paster-go/internal/version.Version={{ .Version }}
+      - -X github.com/HextetSystems/6paster-go/internal/version.Commit={{ .ShortCommit }}
+      - -X github.com/HextetSystems/6paster-go/internal/version.Date={{ .Date }}
     goos:
       - linux
     goarch:
@@ -25,6 +34,10 @@ archives:
 
 checksum:
   name_template: checksums.txt
+  algorithm: sha256
+
+release:
+  prerelease: auto
 
 changelog:
   sort: asc

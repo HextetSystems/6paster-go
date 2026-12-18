@@ -1,7 +1,7 @@
 # Development
 
 This guide covers running 6paster-go locally and working on its Go code. Run
-commands from the repository root. Go 1.27.3 or newer and curl are required.
+commands from the repository root. Go 1.27.5 or newer and curl are required.
 
 ## Run locally with SQLite
 
@@ -79,6 +79,9 @@ return `415 Unsupported Media Type`.
 make test
 make test-race
 make vet
+make verify
+make release-tags-check
+make github-release-check
 ```
 
 `make check` runs the race tests and vet together. Other useful tasks are

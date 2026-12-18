@@ -1,37 +1,65 @@
 # Gitea Actions
 
-CI runs on branch pushes and pull requests, checking formatting, modules, tests
-(including MySQL integration tests), vet, the GoReleaser configuration, and the
-container build and runtime test (`scripts/container-test.sh`, which needs
-only the Docker CLI and socket, and pulls a pinned `curlimages/curl` probe image). A `v*` tag validates the tagged commit, publishes a Gitea
-release with Linux amd64 and arm64 archives and checksums, and then publishes a
-multi-platform image to the Gitea container registry. New CI runs cancel earlier
-runs for the same branch or pull request; this requires Gitea 1.26 or later.
+Gitea (`6paster/6paster-go`) is authoritative for source, CI, releases, and
+container packaging. GitHub (`HextetSystems/6paster-go`) is a passive mirror and
+public distribution endpoint. It has no Actions or Dependabot configuration;
+Gitea's release workflow publishes the GitHub release and GHCR image.
+
+## Runner and CI
 
 Enable repository Actions and provide a `debian-13` runner with permission to
-install Debian packages and access to a Docker daemon. The runner must support
-MySQL service containers, download the pinned GitHub actions and the Go version
-specified in go.mod, and provide enough resources for race tests and image builds.
-The container jobs install the Docker CLI; the release job sets up Buildx and
-QEMU.
+install Debian packages, a Docker daemon, MySQL service containers, and access
+to download pinned GitHub Actions, Go 1.27.5, and GoReleaser. On amd64, the
+runner must expose x86-64-v2 CPU features to containers; MySQL 8.4 exits before
+the workflow starts without them. CI runs
+format/module checks, build, race tests (including optional MySQL integration
+tests against the service database), vet, pinned govulncheck, both release
+regression suites, GoReleaser validation, and an AMD64-only image build and
+runtime test. The CI job timeout is 20 minutes. Gitea 1.26 or later supports
+the configured concurrency cancellation.
 
-On amd64, the runner must expose the x86-64-v2 CPU features to its containers:
-the MySQL 8.4 service image requires them. If the runner is a virtual machine,
-configure a compatible virtual CPU model (or host CPU passthrough) and restart
-the VM. Without those features the service exits with `Fatal glibc error: CPU
-does not support x86-64-v2` before any workflow step runs. Both CI and release
-validation use this service.
+The standalone MySQL integration test runs only when `TEST_MYSQL_DSN` is set.
+Its configured CI database is disposable; the test may drop and recreate its
+service tables.
 
-The release job uses the built-in `GITEA_TOKEN`, whose effective permissions
-must allow writing releases. Gitea's job token cannot publish container packages,
-so configure these organization or repository Actions secrets:
+## Releases
 
-- `REGISTRY_USERNAME`: an account allowed to publish packages for the repository owner.
-- `REGISTRY_TOKEN`: that account's personal access token with package write permission.
+Push a `vMAJOR.MINOR.PATCH[-prerelease]` tag whose commit is reachable from
+`main`. The release workflow validates the tag, selects the previous stable
+tag for stable changelog generation, runs validation, and GoReleaser publishes
+the Gitea release. Release archives contain Linux AMD64 and ARM64 binaries and
+`checksums.txt` uses SHA-256. The workflow then verifies and copies the exact
+release assets to a draft GitHub release before publishing it, and builds and
+smoke-tests one `linux/amd64` container image before pushing it to both the
+Gitea registry and `ghcr.io/hextetsystems/6paster-go`.
 
-The image is published as `<Gitea host>/<owner>/<repository>`, with semantic
-version tags and `latest` for stable releases. Gitea must permit `.tar.gz` and
-`.txt` release attachments for the archives and checksums.
+Every image release gets `X.Y.Z`; a stable release also gets `X.Y`, `X`, and
+`latest` only if it is the highest stable release in that minor line, major
+line, or overall. Prereleases get only `X.Y.Z`. Both registries use the same
+tags. Re-running an older release cannot move aliases backward.
 
-GitHub Dependabot's configuration is GitHub-specific. Gitea dependency update
-pull requests require a separately configured service such as Renovate.
+The release never writes to a branch. GitHub publication verifies the Gitea
+asset checksums, uploaded GitHub asset names and hashes, and any existing GitHub
+tag's target commit. It resumes an existing draft and safely verifies an already
+published matching release. Image publication after a failed job can be retried
+without changing the release assets; image rebuilds may not be byte-identical.
+
+## Secrets and repository configuration
+
+Configure these Gitea Actions secrets:
+
+| Secret | Purpose |
+| --- | --- |
+| `GITEA_TOKEN` | Built-in job token with release write access. |
+| `REGISTRY_USERNAME`, `REGISTRY_TOKEN` | Gitea registry account and package-write token. |
+| `GH_RELEASE_TOKEN` | GitHub token with `Contents: write` on `HextetSystems/6paster-go`. |
+| `GHCR_USERNAME`, `GHCR_TOKEN` | GitHub account and package-write token for `ghcr.io/hextetsystems/6paster-go`. |
+
+Gitea must allow `.tar.gz` and `.txt` release attachments. The workflow assumes
+the GitHub mirror and GHCR package already exist and that the credentials can
+publish to them. Restrict release tag creation and protect `main` in Gitea.
+
+Renovate is managed by a separately operated instance and reads
+`renovate.json`. It updates Go modules, the Go directive and pinned Docker
+builder together, workflow actions, GoReleaser, and govulncheck. No Renovate
+credentials or service configuration are stored here.
