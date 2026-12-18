@@ -11,7 +11,7 @@ LDFLAGS := -X $(VERSION_PKG).Version=$(VERSION) -X $(VERSION_PKG).Commit=$(REVIS
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build run migrate test test-race vet fmt check deps clean verify govulncheck release-tags-check github-release-check release-check snapshot
+.PHONY: help build run migrate test test-race race vet fmt check deps clean verify govulncheck release-tags-check github-release-check release-check snapshot
 
 help: ## Show available tasks
 	@awk 'BEGIN {FS = ":.*## "; printf "Usage: make <task>\n\nTasks:\n"} /^[a-zA-Z0-9_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -30,6 +30,8 @@ test: ## Run all tests
 
 test-race: ## Run all tests with the race detector
 	$(GO) test -race ./...
+
+race: test-race ## Alias used by release validation
 
 vet: ## Run Go static analysis
 	$(GO) vet ./...
