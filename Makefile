@@ -2,7 +2,7 @@ GO ?= go
 BINARY ?= 6paster
 CONFIG ?= config.yaml
 # renovate: datasource=go depName=golang.org/x/vuln
-GOVULNCHECK_VERSION ?= v1.10.0
+GOVULNCHECK_VERSION ?= v1.11.0
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 REVISION ?= $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo unknown)
 CREATED ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
