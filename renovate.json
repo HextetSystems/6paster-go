@@ -23,7 +23,7 @@
   },
   "customManagers": [
     {
-      "description": "Tool and image versions annotated with a '# renovate:' comment (Makefile, workflows, Dockerfile).",
+      "description": "Tool versions annotated with a '# renovate:' comment (Makefile, workflows, Dockerfile). Add any new datasource to the list below, or its annotation is ignored.",
       "customType": "regex",
       "managerFilePatterns": [
         "/^Makefile$/",
@@ -31,8 +31,18 @@
         "/^\\.gitea/workflows/.+\\.ya?ml$/"
       ],
       "matchStrings": [
-        "# renovate: datasource=(?<datasource>(?!docker)[a-z-]+) depName=(?<depName>\\S+)\\n[^\\n]*?[:=] ?\\\"?(?<currentValue>[^\\\"\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\\\"?\\s*\\n",
-        "# renovate: datasource=(?<datasource>docker) depName=(?<depName>\\S+)\\n[^\\n]*?\\\"?\\k<depName>:(?<currentValue>[^\\\"\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
+        "# renovate: datasource=(?<datasource>go|github-releases) depName=(?<depName>\\S+)\\n[^\\n]*?[:=] ?\\\"?(?<currentValue>[^\\\"\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?\\\"?\\s*\\n"
+      ]
+    },
+    {
+      "description": "Images annotated with a '# renovate:' comment (Makefile, workflows). The image name is read from the line below the comment, not from depName, so keep the two the same. The dockerfile manager covers the Dockerfile.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^Makefile$/",
+        "/^\\.gitea/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>docker) depName=\\S+\\n(?:[^\\n]*?[\\s=\\\"'])?(?<depName>[^\\s\\\"'=@]+):(?<currentValue>[^\\\"\\s@:/]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"
       ]
     }
   ],
